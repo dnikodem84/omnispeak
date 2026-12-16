@@ -1131,6 +1131,7 @@ void US_RunCards()
 	US_DrawCards();
 #else // CK_MD
 	int hint = hint_set(HINT_MENU);
+	VL_MenuColours(true);
 	USL_BeginCards(); // already drawn
 #endif // CK_MD
 
@@ -1197,7 +1198,13 @@ void US_RunCards()
 #ifdef HAS_HELPSCREEN
 				if (ck_currentEpisode->ep != EP_CK6)
 				{
+#ifdef CK_MD
+					VL_MenuColours(false);
+#endif // CK_MD
 					HelpScreens();
+#ifdef CK_MD
+					VL_MenuColours(true);
+#endif // CK_MD
 					US_DrawCards();
 					action_taken = true;
 					break;
@@ -1291,6 +1298,7 @@ void US_RunCards()
 
 	USL_EndCards();
 #ifdef CK_MD
+	VL_MenuColours(false);
 	hint_set(hint);
 #endif // CK_MD
 }
