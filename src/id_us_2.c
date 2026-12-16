@@ -28,6 +28,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  * directly.
  */
 
+#ifdef CK_MD
+#include "hint.h"
+bool cheat_line(void);
+#endif // CK_MD
 #include <stdbool.h>
 // Need this for NULL
 #include <stddef.h>
@@ -216,10 +220,18 @@ void USL_DrawMenuFooter(void)
 
 	US_SetPrintColour(us_menu_foregroundColour);
 
+#ifndef CK_MD
 	/* "Arrows move" */
+#else // CK_MD
+	/* "Pad moves" */
+#endif // CK_MD
 	VHB_DrawPropString(footer_str[2], 78, 135, 1, US_GetPrintColour());
 
+#ifndef CK_MD
 	/* "Enter selects" */
+#else // CK_MD
+	/* "A selects" */
+#endif // CK_MD
 	VH_MeasurePropString(footer_str[1], &w, &h, 1);
 	VHB_DrawPropString(footer_str[1], 230 - w, 135, 1, US_GetPrintColour());
 
@@ -484,6 +496,9 @@ int USL_CtlDialog(const char *s1, const char *s2, const char *s3)
 		VHB_DrawPropString(s3, print_x, print_y, 1, US_GetPrintColour());
 	}
 
+#ifdef CK_MD
+	int hint = hint_set(s3 ? HINT_YESNO : HINT_ACK);
+#endif // CK_MD
 	VH_UpdateScreen();
 
 	/* Wait for button1 or a key to be pressed */
@@ -518,6 +533,9 @@ int USL_CtlDialog(const char *s1, const char *s2, const char *s3)
 		VL_Present();
 	} while (state.jump || state.pogo);
 	IN_ClearKeysDown();
+#ifdef CK_MD
+	hint_set(hint);
+#endif // CK_MD
 
 	US_DrawCards();
 
@@ -539,25 +557,41 @@ int USL_ConfirmComm(US_CardCommand command)
 
 	result = 1;
 	ask_user = 0;
+#ifndef CK_MD
 	s3 = "ESC TO BACK OUT";
+#else // CK_MD
+	s3 = "B TO BACK OUT";
+#endif // CK_MD
 	switch (command)
 	{
 	case US_Comm_EndGame:
 		s1 = "REALLY END CURRENT GAME?";
+#ifndef CK_MD
 		s2 = "PRESS Y TO END IT";
+#else // CK_MD
+		s2 = "PRESS A TO END IT";
+#endif // CK_MD
 		if (game_in_progress && game_unsaved)
 			ask_user = 1;
 		break;
 
 	case US_Comm_Quit:
 		s1 = "REALLY QUIT?";
+#ifndef CK_MD
 		s2 = "PRESS Y TO QUIT";
+#else // CK_MD
+		s2 = "PRESS A TO QUIT";
+#endif // CK_MD
 		ask_user = 1;
 		break;
 
 	case 4:
 		s1 = "YOU'RE IN A GAME";
+#ifndef CK_MD
 		s2 = "PRESS Y TO LOAD GAME";
+#else // CK_MD
+		s2 = "PRESS A TO LOAD GAME";
+#endif // CK_MD
 		if (game_in_progress && game_unsaved)
 			ask_user = 1;
 		break;
@@ -566,7 +600,11 @@ int USL_ConfirmComm(US_CardCommand command)
 	case US_Comm_NewNormalGame:
 	case US_Comm_NewHardGame:
 		s1 = "YOU'RE IN A GAME";
+#ifndef CK_MD
 		s2 = "PRESS Y FOR NEW GAME";
+#else // CK_MD
+		s2 = "PRESS A FOR NEW GAME";
+#endif // CK_MD
 		if (game_in_progress && game_unsaved)
 			ask_user = 1;
 		break;
@@ -742,9 +780,15 @@ void US_SelectPrevItem()
 
 void USL_SetMenuFooter(void)
 {
+#ifndef CK_MD
 	footer_str[2] = "Arrows move";
 	footer_str[1] = "Enter selects";
 	footer_str[0] = (us_cardStackIndex != 0) ? "ESC to back out" : "ESC to quit";
+#else // CK_MD
+	footer_str[2] = "Pad moves";
+	footer_str[1] = "A selects";
+	footer_str[0] = (us_cardStackIndex != 0) ? "B to back out" : "B to quit";
+#endif // CK_MD
 	USL_SelectCardItem(us_currentCard, us_currentCard->selectedItem, 0);
 	US_DrawCards();
 }
@@ -847,6 +891,7 @@ void USL_UpdateCards(void)
 		ck_us_musicMenuItems[1].state |= US_IS_Disabled;
 	}
 
+#ifndef CK_MD
 	/* Joystick and gamepad menu items*/
 	if (true) //!joystick_present[0] )
 		ck_us_configureMenuItems[4].state |= US_IS_Disabled;
@@ -856,6 +901,7 @@ void USL_UpdateCards(void)
 	if ( !joystick_present[0] && !joystick_present[1] )
 		configure_menu_items[6].state |= US_IS_Disabled;
 #endif
+#endif // CK_MD
 	ck_us_mainMenuItems[4].caption = (game_in_progress) ? "RETURN TO GAME" : "RETURN TO DEMO";
 	/* Save game and end game items */
 	if (!game_in_progress)
@@ -864,6 +910,10 @@ void USL_UpdateCards(void)
 		ck_us_mainMenuItems[5].state |= US_IS_Disabled;
 	}
 
+#ifdef CK_MD
+	cheat_line();
+
+#endif // CK_MD
 	/* Hilite 'return to game' or 'new game' option */
 	ck_us_mainMenu.selectedItem = (game_in_progress) ? 4 : 0;
 
@@ -875,6 +925,7 @@ void USL_BeginCards()
 {
 	CA_UpLevel();
 
+#ifndef CK_MD
 	// NOTE: I'm caching more stuff here than is necessary
 
 	// Cache all bitmaps
@@ -899,6 +950,7 @@ void USL_BeginCards()
 	{
 		CA_CacheGrChunk(i);
 	}
+#endif // CK_MD
 
 	CA_LoadAllSounds();
 
@@ -986,6 +1038,9 @@ void USL_EndCards()
 {
 
 	USL_SetSoundAndMusic();
+#ifdef CK_MD
+	{ extern void US_SaveConfig(void); US_SaveConfig(); }
+#endif // CK_MD
 
 	if (us_currentCommand != US_Comm_None)
 	{
@@ -1071,8 +1126,13 @@ void US_RunCards()
 		IN_ClearKeysDown();
 
 	// load all menu stuff and draw main menu
+#ifndef CK_MD
 	USL_BeginCards();
 	US_DrawCards();
+#else // CK_MD
+	int hint = hint_set(HINT_MENU);
+	USL_BeginCards(); // already drawn
+#endif // CK_MD
 
 	controller_dy = 0;
 	prev_controller_motion = 0;
@@ -1222,9 +1282,15 @@ void US_RunCards()
 		last_cursor_time = SD_GetTimeCount();
 #endif
 		IN_PumpEvents();
+#ifdef CK_MD
+		if (cheat_line() && us_currentCard == &ck_us_mainMenu) US_DrawCards();
+#endif // CK_MD
 		//CK_SetTicsPerFrame();
 		VL_Present();
 	}
 
 	USL_EndCards();
+#ifdef CK_MD
+	hint_set(hint);
+#endif // CK_MD
 }

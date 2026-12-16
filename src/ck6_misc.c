@@ -113,7 +113,9 @@ void CK6_ScanInfoLayer()
 
 			case 3:
 				CK_DemoSignSpawn();
+#ifndef CK_MD
 				ca_graphChunkNeeded[175] |= ca_levelbit;
+#endif // CK_MD
 				CK_SpawnMapKeen(x, y);
 				CA_MARKLUMP(LUMP_MAPKEEN);
 				break;
@@ -424,48 +426,87 @@ void CK6_ToggleBigSwitch(CK_object *obj, bool dir)
 	int ty = dir ? obj->clipRects.tileY2 : obj->clipRects.tileY1 - 2;
 	int tx = obj->clipRects.tileX1 - 1;
 
+#ifndef CK_MD
 	uint16_t *infoTile = CA_TilePtrAtPos(tx + 1, ty + 1, 2);
 
 	while (!*infoTile)
 	{
+#else // CK_MD
+	uint16_t infoTile, fgTile; // the map is not in RAM
+	while (!CA_TileAtPos(tx + 1, ty + 1, 2))
+#endif // CK_MD
 		tx++;
+#ifndef CK_MD
 		infoTile++;
 	}
+#endif // CK_MD
 
+#ifndef CK_MD
 	uint16_t *fgTile = CA_TilePtrAtPos(tx, ty, 1);
+#endif // CK_MD
 
 	uint16_t tile_array[6];
 	for (int y = 0; y < 3; y++)
 	{
 		for (int x = 0; x < 2; x++)
 		{
+#ifndef CK_MD
 			tile_array[2 * y + x] = *fgTile + TI_ForeAnimTile(*fgTile);
 			fgTile++;
+#else // CK_MD
+			fgTile = CA_TileAtPos(tx + x, ty + y, 1);
+			tile_array[2 * y + x] = fgTile + TI_ForeAnimTile(fgTile);
+#endif // CK_MD
 		}
+#ifndef CK_MD
 
 		fgTile += CA_GetMapWidth() - 2;
+#endif // CK_MD
 	}
 
 	RF_ReplaceTiles(tile_array, 1, tx, ty, 2, 3);
 
 	// Apply the switch effect
+#ifndef CK_MD
 	infoTile = CA_TilePtrAtPos(tx + 1, ty + 1, 2);
 	int destX = *infoTile >> 8;
 	int destY = *infoTile & 0xFF;
+#else // CK_MD
+	infoTile = CA_TileAtPos(tx + 1, ty + 1, 2);
+	int destX = infoTile >> 8;
+	int destY = infoTile & 0xFF;
+#endif // CK_MD
 	SD_PlaySound(CK_SOUNDNUM(SOUND_KEENOUTOFAMMO));
 
+#ifndef CK_MD
 	infoTile = CA_TilePtrAtPos(destX, destY, 2);
+#else // CK_MD
+	infoTile = CA_TileAtPos(destX, destY, 2);
+#endif // CK_MD
 
+#ifndef CK_MD
 	if (*infoTile >= 0x5B && *infoTile < 0x5B + 8)
+#else // CK_MD
+	if (infoTile >= 0x5B && infoTile < 0x5B + 8)
+#endif // CK_MD
 	{
 		// Toggle a goplat arrow
 		static uint16_t infoPlaneInverses[8] = {2, 3, 0, 1, 6, 7, 4, 5};
+#ifndef CK_MD
 		*infoTile = infoPlaneInverses[(*infoTile - 0x5B)] + 0x5B;
+#else // CK_MD
+		CA_SetTileAtPos(destX, destY, 2, infoPlaneInverses[(infoTile - 0x5B)] + 0x5B);
+#endif // CK_MD
 	}
 	else
 	{
+#ifndef CK_MD
 		fgTile = CA_TilePtrAtPos(destX, destY, 1);
 		int miscValue = TI_ForeMisc(*fgTile) & 0x7F;
+#else // CK_MD
+		fgTile = CA_TileAtPos(destX, destY, 1);
+		int miscValue = TI_ForeMisc(fgTile) & 0x7F;
+#endif // CK_MD
 
 		if (miscValue == MISCFLAG_ACTIVEZAPPER)
 		{
@@ -518,7 +559,11 @@ void CK6_ToggleBigSwitch(CK_object *obj, bool dir)
 		else
 		{
 			// Toggle a B block
+#ifndef CK_MD
 			*infoTile ^= 0x1F;
+#else // CK_MD
+			CA_SetTileAtPos(destX, destY, 2, infoTile ^ 0x1F);
+#endif // CK_MD
 		}
 	}
 }

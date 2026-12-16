@@ -28,9 +28,15 @@ typedef struct CK_action CK_action;
 typedef void (*CK_ACT_Function)(CK_object *obj);
 typedef void (*CK_ACT_ColFunction)(CK_object *obj1, CK_object *obj2);
 
+#ifndef CK_MD
 void CK_ACT_SetupFunctions();
 void CK_ACT_AddFunction(const char *fnName, CK_ACT_Function fn);
 void CK_ACT_AddColFunction(const char *fnName, CK_ACT_ColFunction fn);
+#else // CK_MD
+// action tables are in ROM
+#define CK_ACT_AddFunction(n, f) ((void)0)
+#define CK_ACT_AddColFunction(n, f) ((void)0)
+#endif // CK_MD
 CK_ACT_Function CK_ACT_GetFunction(const char *fnName);
 CK_ACT_ColFunction CK_ACT_GetColFunction(const char *fnName);
 void CK_VAR_Startup();
@@ -61,7 +67,11 @@ void CK_VAR_LoadVars(const char *filename);
 #define CK_CHUNKNUM(name) INT_ ## name
 #define CK_SOUNDNUM(name) INT_ ## name
 #define CK_ACTION(name) (&name)
+#ifndef CK_MD
 #define CK_FUNCTION(name) (&name)
+#else // CK_MD
+#define CK_FUNCTION(name) (name)
+#endif // CK_MD
 typedef int16_t chunk_id_t;
 #define CK_CHUNKID(name) CK_CHUNKNUM(name)
 #define CK_LookupChunk(id) (id)

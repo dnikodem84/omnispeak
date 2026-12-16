@@ -79,6 +79,7 @@ void CK_HandleDemoKeys()
 	}
 }
 
+#ifndef CK_MD
 /*
  * Terminator Intro Text
  */
@@ -1482,9 +1483,13 @@ void CK_DrawStarWars()
 
 	CK_HandleDemoKeys();
 }
+#endif // CK_MD
 
 void CK_ShowTitleScreen()
 {
+#ifdef CK_MD
+	VL_ClearScreen(0);
+#endif // CK_MD
 	// scrollofs = 0;
 	CA_CacheGrChunk(CK_CHUNKNUM(PIC_TITLESCREEN));
 	VH_DrawBitmap(0, 0, CK_CHUNKNUM(PIC_TITLESCREEN));
@@ -1501,6 +1506,7 @@ void CK_ShowTitleScreen()
 
 //TODO: Add some demo number stuff
 
+#ifndef CK_MD
 void CK_PlayDemoFile(const char *demoName)
 {
 	uint8_t *demoBuf;
@@ -1525,6 +1531,7 @@ void CK_PlayDemoFile(const char *demoName)
 
 	MM_FreePtr((void **)&demoBuf);
 }
+#endif // CK_MD
 
 void CK_PlayDemo(int demoNumber)
 {
@@ -1535,9 +1542,13 @@ void CK_PlayDemo(int demoNumber)
 	CK_NewGame();
 
 	CA_CacheGrChunk(demoChunk);
+#ifndef CK_MD
 	demoBuf = (uint8_t *)(ca_graphChunks[demoChunk]);
 	MM_SetLock(&ca_graphChunks[demoChunk], true);
 
+#else // CK_MD
+	demoBuf = (uint8_t *)CA_RawChunk(demoChunk, 0);
+#endif // CK_MD
 	uint16_t demoMap = *demoBuf;
 	demoBuf += 2;
 	uint16_t demoLen = CK_Cross_SwapLE16(*((uint16_t *)demoBuf));
@@ -1583,9 +1594,15 @@ CK_HighScore ck_highScores[8] =
 
 void CK_SetDefaultHighScores()
 {
+#ifndef CK_MD
 	const char **names = CK_STRINGARRAY(ck_defaultHighScoreNames);
 	intptr_t *scores = CK_INTARRAY(ck_defaultHighScores);
 	intptr_t *args = CK_INTARRAY(ck_defaultHighScoreArgs);
+#else // CK_MD
+	const char *const *names = CK_STRINGARRAY(ck_defaultHighScoreNames);
+	const intptr_t *scores = CK_INTARRAY(ck_defaultHighScores);
+	const intptr_t *args = CK_INTARRAY(ck_defaultHighScoreArgs);
+#endif // CK_MD
 
 	for (int i = 0; i < 8; ++i)
 	{
@@ -1601,6 +1618,7 @@ void CK_SetDefaultHighScores()
 }
 
 // Draw the high scores overtop the level
+#ifndef CK_MD
 extern void *rf_tileBuffer;
 void CK_OverlayHighScores()
 {
@@ -1667,6 +1685,7 @@ void CK_OverlayHighScores()
 	// restore the backbuffer
 	VL_SetScreen(screen);
 }
+#endif // CK_MD
 
 // Enter name if a high score has been achieved
 static bool ck_highScoresDirty;
@@ -1726,6 +1745,9 @@ void CK_SubmitHighScore(int score, uint16_t arg_4)
 		US_LineInput(US_GetPrintX(), US_GetPrintY(), ck_highScores[entryRank].name, 0, 1, 0x39, 0x70);
 
 		ck_inHighScores = false;
+#ifdef CK_MD
+		{ extern void US_SaveConfig(void); US_SaveConfig(); }
+#endif // CK_MD
 	}
 
 	US_SetPrintColour(15);

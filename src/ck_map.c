@@ -66,13 +66,16 @@ void CK_DemoSignSpawn()
 	}
 }
 
+#ifndef CK_MD
 void CK_DemoSign(CK_object *demo)
 {
 	if (demo->posX == rf_scrollXUnit && demo->posY == rf_scrollYUnit)
 		return;
 	demo->posX = rf_scrollXUnit;
 	demo->posY = rf_scrollYUnit;
+#endif // CK_MD
 
+#ifndef CK_MD
 	//place demo sprite in center top
 	RF_AddSpriteDraw(&(demo->sde), demo->posX + 0x0A00 - 0x200, demo->posY + 0x80, CK_CHUNKNUM(SPR_DEMOSIGN), false, 3);
 }
@@ -254,6 +257,7 @@ void CK_UpdateScoreBox(CK_object *scorebox)
 		RF_AddSpriteDraw(&scorebox->sde, scorebox->posX + 0x40, scorebox->posY + 0x40, CK_CHUNKNUM(SPR_SCOREBOX), false, 3);
 	}
 }
+#endif // CK_MD
 
 // =========================================================================
 
@@ -345,6 +349,14 @@ void CK_ScanForLevelEntry(CK_object *obj)
 			int infotile = CA_TileAtPos(tx, ty, 2);
 			if (infotile >= (0xC000 + CK_INT(ck_minEnterLevel, 1)) && infotile <= (0xC000 + CK_INT(ck_maxEnterLevel, 18)))
 			{
+#ifdef CK_MD
+				if (!CA_HasLevel(infotile - 0xC000))
+				{
+					if (!SD_SoundPlaying())
+						SD_PlaySound(CK_SOUNDNUM(SOUND_NEEDKEYCARD));
+					return;
+				}
+#endif // CK_MD
 				// Vanilla keen stores the current map loaded in the cache manager
 				// and the "current_map" variable stored in the gamestate
 				// would have been changed here.

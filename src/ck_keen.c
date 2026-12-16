@@ -386,7 +386,11 @@ void CK_KeenPressSwitchThink(CK_object *obj)
 			infoPlaneValue ^= 0x1F;
 		}
 
+#ifndef CK_MD
 		CA_mapPlanes[2][switchTargetY * CA_GetMapWidth() + switchTargetX] = infoPlaneValue;
+#else // CK_MD
+		CA_SetTileAtPos(switchTargetX, switchTargetY, 2, infoPlaneValue);
+#endif // CK_MD
 	}
 }
 
@@ -1633,6 +1637,11 @@ void CK_KeenHangThink(CK_object *obj)
 			tile = CA_TileAtPos(obj->clipRects.tileX1, obj->clipRects.tileY1 - 1, 1);
 			ck_nextY = -128;
 		}
+#ifdef CK_MD
+#ifdef KEEN6_EARLY // Keen 6 demo and v1.0
+		ck_nextY = 0;
+#endif
+#endif // CK_MD
 
 		if (!(TI_ForeMisc(tile) & 0x80))
 			obj->zLayer = 3;
@@ -1668,7 +1677,9 @@ void CK_KeenPullThink4(CK_object *obj)
 {
 	obj->clipped = CLIP_normal;
 	obj->zLayer = 1;
+#ifndef KEEN6_EARLY
 	ck_nextY = 128;
+#endif // KEEN6_EARLY
 }
 
 void CK_KeenDeathThink(CK_object *obj)

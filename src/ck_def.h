@@ -307,7 +307,11 @@ typedef struct CK_action
 {
 	int16_t chunkLeft;
 	int16_t chunkRight;
+#ifndef CK_MD
 	CK_ActionType type;
+#else // CK_MD
+	int16_t type; // a CK_ActionType
+#endif // CK_MD
 	int16_t protectAnimation, stickToGround; // See KeenWiki: Galaxy Action Parameters (lemm/levelass)
 	int16_t timer;
 	int16_t velX, velY;
@@ -347,9 +351,17 @@ typedef enum CK_clipped
 typedef struct CK_object
 {
 	int16_t type;
+#ifndef CK_MD
 	CK_objActive active;
+#else // CK_MD
+	uint8_t active; // a CK_objActive
+#endif // CK_MD
 	bool visible;
+#ifndef CK_MD
 	CK_ClipType clipped;
+#else // CK_MD
+	int16_t clipped; // a CK_ClipType
+#endif // CK_MD
 	uint16_t timeUntillThink;
 	uint16_t posX;
 	uint16_t posY;
@@ -518,5 +530,9 @@ void HelpScreens(void);
 
 /* ck_us_2.c */
 void CK_US_UpdateOptionsMenus();
+#ifdef CK_MD
+
+#include "vars.h" // generated from data/
+#endif // CK_MD
 
 #endif

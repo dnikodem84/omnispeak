@@ -17,6 +17,9 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+#ifdef CK_MD
+#include "hint.h"
+#endif // CK_MD
 #include <errno.h>
 #include <stdlib.h>
 #include <time.h>
@@ -265,6 +268,7 @@ void USL_LoadSaveMessage(const char *s1, const char *s2);
 void USL_SetMenuFooter(void);
 int USL_ConfirmComm(US_CardCommand command);
 
+#ifndef CK_MD
 static bool US_LoadMain(int i, bool fromMenu)
 {
 	int error = 0;
@@ -366,6 +370,9 @@ bool US_QuickLoad(void)
 	return US_LoadMain(quickSaveSlot, false);
 }
 
+#else // CK_MD
+bool US_LoadMain(int i, bool fromMenu);
+#endif // CK_MD
 void load_savegame_item(US_CardItem *item)
 {
 	if (USL_ConfirmComm(US_Comm_LoadGame))
@@ -394,8 +401,12 @@ bool CK_US_LoadGameMenuProc(US_CardMsg msg, US_CardItem *item)
 	switch (msg)
 	{
 	case US_MSG_CardEntered:
+#ifndef CK_MD
 		if (getenv("UID"))
 			US_GetSavefiles();
+#else // CK_MD
+		US_GetSavefiles();
+#endif // CK_MD
 
 		for (i = 0; i < US_MAX_NUM_OF_SAVED_GAMES; i++)
 		{
@@ -442,6 +453,7 @@ bool CK_US_LoadGameMenuProc(US_CardMsg msg, US_CardItem *item)
 extern int game_unsaved;
 extern const char *footer_str[3];
 
+#ifndef CK_MD
 static bool US_SaveMain(int i)
 {
 	int n, error = 0;
@@ -516,13 +528,21 @@ bool US_QuickSave(void)
 
 #endif
 
+#else // CK_MD
+bool US_SaveMain(int i);
+#endif // CK_MD
 void save_savegame_item(US_CardItem *item)
 {
 	int i, n;
 	US_Savefile *e;
 
+#ifndef CK_MD
 	footer_str[2] = "Type name";
 	footer_str[1] = "Enter accepts";
+#else // CK_MD
+	footer_str[2] = "Pad: letters";
+	footer_str[1] = "Start saves";
+#endif // CK_MD
 	US_DrawCards();
 
 	i = item - ck_us_loadSaveMenuItems;
@@ -533,7 +553,17 @@ void save_savegame_item(US_CardItem *item)
 	//fontcolour = 2;
 	VH_Bar(item->x + 1, item->y + 2, 146, 7, us_menu_backgroundColour);
 	e->printXOffset = CK_INT(ck_exe_printXOffset, 0xF00D);
+#ifndef CK_MD
 	n = US_LineInput(item->x + 2, item->y + 2, e->name, (e->used ? e->name : NULL), 1, 32, 138);
+#else // CK_MD
+	char name[US_MAX_SAVEDGAMENAME_LEN + 1];
+	{
+		const char *s = CK_STRINGELEMENT(ck_str_levelNames, ca_mapOn); int k = 0;
+		for (; *s && k < 24; s++) name[k++] = *s == '\n' ? ' ' : *s;
+		name[k] = 0;
+	}
+	n = US_LineInput(item->x + 2, item->y + 2, e->name, (e->used ? e->name : name), 1, 32, 138);
+#endif // CK_MD
 
 	/* If they entered no name, give a default */
 	if (strlen(e->name) == 0)
@@ -559,8 +589,12 @@ bool CK_US_SaveGameMenuProc(US_CardMsg msg, US_CardItem *item)
 	switch (msg)
 	{
 	case US_MSG_CardEntered:
+#ifndef CK_MD
 		if (getenv("UID"))
 			US_GetSavefiles();
+#else // CK_MD
+		US_GetSavefiles();
+#endif // CK_MD
 
 		/* Enable all the entries */
 		for (i = 0; i < US_MAX_NUM_OF_SAVED_GAMES; i++)
@@ -603,8 +637,10 @@ US_Card ck_us_quickSaveMenu = {0, 0, 0, 0, 0, &CK_US_QuickSaveConfirmMenuProc, 0
 US_CardItem ck_us_optionsMenuItems[] = {
 	{US_ITEM_Submenu, 0, IN_SC_S, "", US_Comm_None, &ck_us_scoreBoxMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_T, "", US_Comm_None, &ck_us_twoButtonFiringMenu, 0, 0},
+#ifndef CK_MD
 	{US_ITEM_Submenu, 0, IN_SC_M, "", US_Comm_None, &ck_us_fixJerkyMotionMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_C, "", US_Comm_None, &ck_us_svgaCompatibilityMenu, 0, 0},
+#endif // CK_MD
 #ifdef EXTRA_GRAPHICS_OPTIONS
 	{US_ITEM_Submenu, 0, IN_SC_F, "", US_Comm_None, &ck_us_fullscreenMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_A, "", US_Comm_None, &ck_us_aspectCorrectMenu, 0, 0},
@@ -619,6 +655,7 @@ US_CardItem ck_us_optionsMenuItems[] = {
 
 US_Card ck_us_optionsMenu = {8, 0, CK_CHUNKID(PIC_OPTIONSCARD), 0, ck_us_optionsMenuItems, 0, 0, 0, 0};
 
+#ifndef CK_MD
 // Movement Kbd Controls Menu
 US_CardItem ck_us_movementMenuItems[] = {
 	{US_ITEM_Normal, 0, IN_SC_None, "UP & LEFT", US_Comm_None, 0, 0, 0},
@@ -658,6 +695,9 @@ US_CardItem ck_us_keyboardMenuItems[] = {
 
 US_Card ck_us_keyboardMenu = {8, 0, CK_CHUNKID(PIC_KEYBOARDCARD), 0, ck_us_keyboardMenuItems, &CK_US_KeyboardMenuProc, 0, 0, 0};
 
+#else // CK_MD
+extern US_Card ck_us_buttonsMenu;
+#endif // CK_MD
 // Custom Menus
 
 US_Card ck_us_joystick1Menu = {0, 0, CK_CHUNKID(PIC_JOYSTICKCARD), 0, 0, &CK_US_Joystick1MenuProc, 0, 0, 0};
@@ -688,6 +728,7 @@ US_CardItem ck_us_configureMenuItems[] = {
 	{US_ITEM_Submenu, 0, IN_SC_S, "SOUND", US_Comm_None, &ck_us_soundMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_M, "MUSIC", US_Comm_None, &ck_us_musicMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_O, "OPTIONS", US_Comm_None, &ck_us_optionsMenu, 0, 0},
+#ifndef CK_MD
 	{US_ITEM_Submenu, US_IS_Gap, IN_SC_K, "KEYBOARD", US_Comm_None, &ck_us_keyboardMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_One, "USE JOYSTICK #1", US_Comm_None, &ck_us_joystick1Menu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_Two, "USE JOYSTICK #2", US_Comm_None, &ck_us_joystick2Menu, 0, 0},
@@ -695,15 +736,25 @@ US_CardItem ck_us_configureMenuItems[] = {
 #ifdef EXTRA_JOYSTICK_OPTIONS
 	{US_ITEM_Submenu, 0, IN_SC_J, "JOYSTICK CONFIGURATION", US_Comm_None, &ck_us_joyconfMenu, 0, 0},
 #endif
+#else // CK_MD
+	{US_ITEM_Submenu, US_IS_Gap, IN_SC_B, "BUTTONS", US_Comm_None, &ck_us_buttonsMenu, 0, 0},
+#endif // CK_MD
 	{US_ITEM_None, 0, IN_SC_None, 0, US_Comm_None, 0, 0, 0}};
 
+#ifndef CK_MD
 US_Card ck_us_configureMenu = {0, 0, CK_CHUNKID(PIC_CONFIGURECARD), 0, ck_us_configureMenuItems, &CK_US_ConfigureMenuProc, 0, 0, 0};
+#else // CK_MD
+US_Card ck_us_configureMenu = {0, 0, CK_CHUNKID(PIC_CONFIGURECARD), 0, ck_us_configureMenuItems, 0, 0, 0, 0};
+#endif // CK_MD
 
 // Paddle War!
 
 US_Card ck_us_paddleWarMenu = {0, 0, 0, 0, 0, &CK_PaddleWar, 0, 0, 0};
 
 // Main Menu
+#ifdef CK_MD
+extern US_Card cheat_card;
+#endif // CK_MD
 US_CardItem ck_us_mainMenuItems[] = {
 	{US_ITEM_Submenu, 0, IN_SC_N, "NEW GAME", US_Comm_None, &ck_us_newGameMenu, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_L, "LOAD GAME", US_Comm_None, &ck_us_loadGameMenu, 0, 0},
@@ -713,12 +764,16 @@ US_CardItem ck_us_mainMenuItems[] = {
 	{US_ITEM_Normal, 0, IN_SC_E, "END GAME", US_Comm_EndGame, 0, 0, 0},
 	{US_ITEM_Submenu, 0, IN_SC_P, "PADDLE WAR", US_Comm_None, &ck_us_paddleWarMenu, 0, 0},
 	{US_ITEM_Normal, 0, IN_SC_Q, "QUIT", US_Comm_Quit, 0, 0, 0},
+#ifdef CK_MD
+	{US_ITEM_None, 0, IN_SC_None, "CHEATS", US_Comm_None, &cheat_card, 0, 0},
+#endif // CK_MD
 	{US_ITEM_None, 0, IN_SC_None, 0, US_Comm_None, 0, 0, 0}};
 
 US_Card ck_us_mainMenu = {32, 4, CK_CHUNKID(PIC_MENUCARD), 0, ck_us_mainMenuItems, 0, 0, 0, 0};
 
 extern US_Card *us_currentCard;
 
+#ifndef CK_MD
 bool CK_US_ControlsMenuProc(US_CardMsg msg, US_CardItem *item)
 {
 	int which_control;
@@ -1068,6 +1123,7 @@ bool CK_US_ConfigureMenuProc(US_CardMsg msg, US_CardItem *item)
 {
 	return false;
 }
+#endif // CK_MD
 
 void USL_DrawPaddleWarScore(int16_t keen_score, int16_t comp_score)
 {
@@ -1347,7 +1403,13 @@ bool CK_PaddleWar(US_CardMsg msg, US_CardItem *item)
 	VH_HLine(77, 231, 143, us_menu_foregroundColour);
 
 	/* Play the game */
+#ifdef CK_MD
+	int hint = hint_set(HINT_PADDLE);
+#endif // CK_MD
 	USL_PlayPaddleWar();
+#ifdef CK_MD
+	hint_set(hint);
+#endif // CK_MD
 	return 1;
 }
 
@@ -1379,6 +1441,7 @@ void CK_US_UpdateOptionsMenus(void)
 
 	ck_us_optionsMenuItems[0].caption = ck_scoreBoxEnabled ? "SCORE BOX (ON)" : "SCORE BOX (OFF)";
 	ck_us_optionsMenuItems[1].caption = ck_twoButtonFiring ? "TWO-BUTTON FIRING (ON)" : "TWO-BUTTON FIRING (OFF)";
+#ifndef CK_MD
 	ck_us_optionsMenuItems[2].caption = ck_fixJerkyMotion ? "FIX JERKY MOTION (ON)" : "FIX JERKY MOTION (OFF)";
 	ck_us_optionsMenuItems[3].caption = ck_svgaCompatibility ? "SVGA COMPATIBILITY (ON)" : "SVGA COMPATIBILITY (OFF)";
 #ifdef EXTRA_GRAPHICS_OPTIONS
@@ -1423,6 +1486,7 @@ void CK_US_UpdateOptionsMenus(void)
 #endif
 
 		/* Set up the gamepad menu item */
+#endif // CK_MD
 #if 0
 	ck_us_configureMenuItems[6].state |= US_IS_Disabled;
 	if ( in_controlType == IN_ctrl_Joystick1 || in_controlType == IN_ctrl_Joystick2 )
@@ -1431,6 +1495,9 @@ void CK_US_UpdateOptionsMenus(void)
 #endif
 }
 
+#if defined(CK_MD) && !defined(WITH_KEEN6)
+bool CK6_CreatureQuestion() { return true; }
+#else
 typedef struct
 {
 	const char *name;
@@ -1455,11 +1522,15 @@ bool CK6_CreatureQuestion()
 	bool correct = false;
 	if (currentCreature == -1)
 	{
+#ifndef CK_MD
 		time_t t;
 		struct tm *tt;
 		time(&t);
 		tt = localtime(&t);
 		currentCreature = (tt->tm_hour + tt->tm_mday) % numCreatures;
+#else // CK_MD
+		currentCreature = US_RndT() % numCreatures; // no calendar
+#endif // CK_MD
 	}
 
 	CA_UpLevel();
@@ -1523,3 +1594,4 @@ bool CK6_CreatureQuestion()
 	ck6_creatureQuestionDone = correct;
 	return correct;
 }
+#endif // CK_MD && !WITH_KEEN6

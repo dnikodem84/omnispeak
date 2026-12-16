@@ -504,11 +504,23 @@ void CK6_BipshipFly(CK_object *obj)
 
 	int startx = obj->clipRects.tileXmid + 4 * xdir;
 	int y = obj->clipRects.tileY1;
+#ifndef CK_MD
 	uint16_t *tile = CA_TilePtrAtPos(startx, y, 1);
+#else // CK_MD
+	uint16_t tile = CA_TileAtPos(startx, y, 1);
+#endif // CK_MD
 
+#ifndef CK_MD
 	for (; y <= obj->clipRects.tileY2; y++, tile += CA_GetMapWidth())
+#else // CK_MD
+	for (; y <= obj->clipRects.tileY2; y++, tile = CA_TileAtPos(startx, y, 1))
+#endif // CK_MD
 	{
+#ifndef CK_MD
 		if (TI_ForeLeft(*tile) || TI_ForeRight(*tile))
+#else // CK_MD
+		if (TI_ForeLeft(tile) || TI_ForeRight(tile))
+#endif // CK_MD
 		{
 			xdir = -xdir;
 			goto checkTurn;
@@ -516,7 +528,11 @@ void CK6_BipshipFly(CK_object *obj)
 	}
 
 	// And turn around at ledge-ends
+#ifndef CK_MD
 	if (!TI_ForeTop(*tile))
+#else // CK_MD
+	if (!TI_ForeTop(tile))
+#endif // CK_MD
 		xdir = -xdir;
 
 checkTurn:

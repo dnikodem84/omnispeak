@@ -28,7 +28,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <stdio.h>
 #include <stdlib.h> /* For abs() */
 
+#ifndef CK_MD
 static int16_t ck_physSlopeHeight[8][16] = {
+#else // CK_MD
+static const int16_t ck_physSlopeHeight[8][16] = {
+#endif // CK_MD
 	{0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100, 0x100},
 	{0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000},
 	{0x000, 0x08, 0x010, 0x018, 0x020, 0x028, 0x030, 0x038, 0x040, 0x048, 0x050, 0x058, 0x060, 0x068, 0x070, 0x078},
@@ -45,6 +49,9 @@ int16_t ck_nextY;
 
 // Present in ck6; set when keen is being moved by a gik or blooglet
 bool ck_keenIgnoreVertClip;
+#ifdef CK_MD
+static bool ck_noStick;
+#endif // CK_MD
 
 extern CK_object *ck_keenObj;
 
@@ -365,7 +372,11 @@ void CK_PhysUpdateNormalObj(CK_object *obj)
 	oldUnitX = obj->posX;
 	oldUnitY = obj->posY;
 
+#ifndef CK_MD
 	if (obj->currentAction->stickToGround) //unknown1)
+#else // CK_MD
+	if (obj->currentAction->stickToGround && !ck_noStick) //unknown1)
+#endif // CK_MD
 	{
 		// If the object is resting on a platform
 		if (obj->topTI == 0x19)
@@ -702,10 +713,18 @@ void CK_PhysPushY(CK_object *pushee, CK_object *pusher)
 			ck_keenState.platform = pusher;
 
 		ck_nextY = -deltaClipY;
+#ifndef CK_MD
 		bool pusheeSticksToGround = pushee->currentAction->stickToGround;
 		pushee->currentAction->stickToGround = false;
+#else // CK_MD
+		ck_noStick = true;
+#endif // CK_MD
 		CK_PhysUpdateNormalObj(pushee);
+#ifndef CK_MD
 		pushee->currentAction->stickToGround = pusheeSticksToGround;
+#else // CK_MD
+		ck_noStick = false;
+#endif // CK_MD
 
 		if (!pushee->bottomTI)
 			pushee->topTI = 0x19; // Platform?

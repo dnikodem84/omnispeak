@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <time.h>
 
+#ifndef CK_MD
 // Check for a parameter in a list of strings
 // Returns index of string found, or -1 if none
 
@@ -76,6 +77,7 @@ bool US_ParmPresent(const char* arg)
 }
 
 // Coords in pixels
+#endif // CK_MD
 static int16_t us_windowX;
 static int16_t us_windowY;
 static int16_t us_windowW;
@@ -354,6 +356,7 @@ void US_RestoreWindow(US_WindowRec *win)
 
 //	USL_XORICursor() - XORs the I-bar text cursor. Used by US_LineInput()
 
+#ifndef CK_MD
 static void USL_XORICursor(uint16_t x, uint16_t y, char *s, size_t cursor)
 {
 	//static	bool	status;		// VGA doesn't XOR...
@@ -597,13 +600,18 @@ bool US_LineInput(uint16_t x, uint16_t y, char *buf, char *def, bool escok, uint
 	return (result);
 }
 // Random Number Generator
+#endif // CK_MD
 
 /*
  * This random number generator simply outputs these numbers, in order
  * from a random index. This makes behaviour predictable during demos, and
  * ensures a uniform (enough) distribution.
  */
+#ifndef CK_MD
 uint8_t us_RandomTable[256] = {
+#else // CK_MD
+const uint8_t us_RandomTable[256] = {
+#endif // CK_MD
 	0, 8, 109, 220, 222, 241, 149, 107, 75, 248, 254, 140, 16, 66,
 	74, 21, 211, 47, 80, 242, 154, 27, 205, 128, 161, 89, 77, 36,
 	95, 110, 85, 48, 212, 140, 211, 249, 22, 79, 200, 50, 28, 188,
@@ -632,13 +640,21 @@ void US_InitRndT(bool randomize)
 {
 	if (randomize)
 	{
+#ifndef CK_MD
 		us_randomIndex = time(0) & 0xFF;
+#else // CK_MD
+		us_randomIndex = SD_GetTimeCount() & 0xFF;
+#endif // CK_MD
 	}
 	else
 	{
 		us_randomIndex = 0;
 	}
+#ifndef CK_MD
 	CK_Cross_LogMessage(CK_LOG_MSG_NORMAL, "US_InitRndT: Setting random seed to %d %s\n", us_randomIndex, randomize ? "(random)" : "(deterministic)");
+#else // CK_MD
+	//CK_Cross_LogMessage(CK_LOG_MSG_NORMAL, "US_InitRndT: Setting random seed to %d %s\n", us_randomIndex, randomize ? "(random)" : "(deterministic)");
+#endif // CK_MD
 }
 
 // Get a random integer in the range 0-255
@@ -683,6 +699,7 @@ int us_tedLevelNumber = 1; // Number of level to launch from TED
 const char *us_aslevFilename = NULL;	// Filename of an Abiathar ASLEV file to play.
 
 // We need to steal these from main().
+#ifndef CK_MD
 const char **us_argv;
 int us_argc;
 
@@ -964,6 +981,7 @@ void US_Shutdown(void)
 	// TODO: More to add
 	US_SaveConfig();
 }
+#endif // CK_MD
 
 // Getter and setter functions for print variables
 

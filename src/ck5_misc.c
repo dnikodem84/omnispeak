@@ -287,7 +287,9 @@ void CK5_CloseMapTeleporter(int tileX, int tileY)
 
 void CK5_ScanInfoLayer()
 {
+#ifndef CK_MD
 	CA_InitLumps();
+#endif // CK_MD
 
 	//TODO: Work out where to store current map number, etc.
 	int mapW = CA_GetMapWidth();
@@ -689,6 +691,7 @@ uint8_t endsplosion_pal_change[][18] =
 
 uint8_t endsplosion_palette[17] = {0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x3};
 
+#ifndef CK_MD
 /*
  * There can be 4000 stars in the galaxy ending
  * Each star is defined by an initial position and velocity vector
@@ -711,20 +714,38 @@ void CK_GalExplodePageFlip(int offset)
 	VL_Present();
 }
 
+#else // CK_MD
+// work RAM has no room for 4000 stars: every eighth one
+#define STARS 500
+static uint16_t galaxyTime;
+static int galaxyWord(const uint8_t *p, int array, int i) { p += (array * 4000 + i * 8) * 2; return p[0] | p[1] << 8; }
+void CK_GalExplodePageFlip(int offset) { VL_Present(); }
+#endif // CK_MD
 void CK_GalExplodeUpdateCoords(int offset)
 {
+#ifndef CK_MD
 	// NOTE: Normally, the offset would be set to allow for page flipping
 	// But we don't need to worry about that in omnispeak
 
 	// Blank the video buffer
+#else // CK_MD
+	const uint8_t *info = CA_RawChunk(CK_CHUNKNUM(EXTERN_GALAXY), 0);
+#endif // CK_MD
 	VH_Bar(0, 0, 320, 200, 0);
+#ifndef CK_MD
 
 	CK5_GalExplode *info = (CK5_GalExplode *)CA_GetGrChunk(CK_CHUNKNUM(EXTERN_GALAXY), 0, "GalExplodeInfo", true);
 
 	// Update the star positions
 	// Each pixel is 0x80 x 0x80 "distance units"
 	for (int i = 3999; i >= 0; i--)
+#else // CK_MD
+	if (!info) return;
+	galaxyTime++;
+	for (int i = 0; i < STARS; i++)
+#endif // CK_MD
 	{
+#ifndef CK_MD
 		uint16_t newPos;
 
 		newPos = info->x[i] + info->dx[i];
@@ -738,6 +759,11 @@ void CK_GalExplodeUpdateCoords(int offset)
 		info->y[i] = newPos;
 
 		VH_Plot(info->x[i] / 0x80, info->y[i] / 0x80, 0xF);
+#else // CK_MD
+		int32_t x = galaxyWord(info, 0, i) + (int32_t)(int16_t)galaxyWord(info, 1, i) * galaxyTime, y = galaxyWord(info, 2, i) + (int32_t)(int16_t)galaxyWord(info, 3, i) * galaxyTime;
+		if (x < 0 || y < 0 || x >= 320 * 0x80 || y >= 200 * 0x80) continue;
+		VH_Plot(x >> 7, y >> 7, 0xF);
+#endif // CK_MD
 	}
 }
 
@@ -831,8 +857,10 @@ done:
 
 // Fuse Explosion Message
 
+#ifndef CK_MD
 extern uint8_t ca_levelbit;
 extern uint8_t ca_graphChunkNeeded[CA_MAX_GRAPH_CHUNKS];
+#endif // CK_MD
 
 void CK5_FuseMessage()
 {
@@ -840,9 +868,11 @@ void CK5_FuseMessage()
 
 	// Cache the Keen thumbs up pic
 	CA_UpLevel();
+#ifndef CK_MD
 	ca_graphChunkNeeded[CK_CHUNKNUM(PIC_KEENTALK1)] |= ca_levelbit;
 	ca_graphChunkNeeded[CK_CHUNKNUM(PIC_KEENTALK2)] |= ca_levelbit;
 	CA_CacheMarks(0);
+#endif // CK_MD
 
 	VL_FixRefreshBuffer();
 

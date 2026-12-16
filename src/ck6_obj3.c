@@ -125,17 +125,29 @@ void CK6_Bobba(CK_object *obj)
 	else
 	{
 		// Turn around if there's no where to jump
+#ifndef CK_MD
 		uint16_t *tile = CA_TilePtrAtPos(obj->clipRects.tileXmid, obj->clipRects.tileY2 + 1, 1);
+#else // CK_MD
+		int tx = obj->clipRects.tileXmid, ty = obj->clipRects.tileY2 + 1;
+#endif // CK_MD
 		for (int i = 0; i < 4; i++)
 		{
+#ifndef CK_MD
 			int w = CA_GetMapWidth();
 			if (!TI_ForeTop(*tile) && !TI_ForeTop(*(tile - w)) && !TI_ForeTop(*(tile + w)))
+#else // CK_MD
+			if (!TI_ForeTop(CA_TileAtPos(tx, ty, 1)) && !TI_ForeTop(CA_TileAtPos(tx, ty - 1, 1)) && !TI_ForeTop(CA_TileAtPos(tx, ty + 1, 1)))
+#endif // CK_MD
 			{
 				obj->xDirection = -obj->xDirection;
 				break;
 			}
 
+#ifndef CK_MD
 			tile += obj->xDirection;
+#else // CK_MD
+			tx += obj->xDirection;
+#endif // CK_MD
 		}
 
 		obj->velX = obj->xDirection * CK_INT(CK6_BobbaHopXVel, 32);
@@ -233,17 +245,29 @@ void CK6_BabobbaSit(CK_object *obj)
 	else
 	{
 		// Turn around if there's no where to jump
+#ifndef CK_MD
 		uint16_t *tile = CA_TilePtrAtPos(obj->clipRects.tileXmid, obj->clipRects.tileY2 + 1, 1);
+#else // CK_MD
+		int tx = obj->clipRects.tileXmid, ty = obj->clipRects.tileY2 + 1;
+#endif // CK_MD
 		for (int i = 0; i < 4; i++)
 		{
+#ifndef CK_MD
 			int w = CA_GetMapWidth();
 			if (!TI_ForeTop(*tile) && !TI_ForeTop(*(tile - w)) && !TI_ForeTop(*(tile + w)))
+#else // CK_MD
+			if (!TI_ForeTop(CA_TileAtPos(tx, ty, 1)) && !TI_ForeTop(CA_TileAtPos(tx, ty - 1, 1)) && !TI_ForeTop(CA_TileAtPos(tx, ty + 1, 1)))
+#endif // CK_MD
 			{
 				obj->xDirection = -obj->xDirection;
 				break;
 			}
 
+#ifndef CK_MD
 			tile += obj->xDirection;
+#else // CK_MD
+			tx += obj->xDirection;
+#endif // CK_MD
 		}
 
 		obj->velX = obj->xDirection * CK_INT(CK6_BabobbaHopXVel, 24);

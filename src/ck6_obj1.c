@@ -748,11 +748,19 @@ void CK6_SpawnBlooglet(int tileX, int tileY, int type)
 	}
 }
 
+#ifndef CK_MD
 static const char *stunnedBloogletActions[] = {
 	"CK6_ACT_BloogletRStunned0",
 	"CK6_ACT_BloogletYStunned0",
 	"CK6_ACT_BloogletBStunned0",
 	"CK6_ACT_BloogletGStunned0",
+#else // CK_MD
+static CK_action *const stunnedBloogletActions[] = {
+	&CK6_ACT_BloogletRStunned0,
+	&CK6_ACT_BloogletYStunned0,
+	&CK6_ACT_BloogletBStunned0,
+	&CK6_ACT_BloogletGStunned0,
+#endif // CK_MD
 };
 
 extern chunk_id_t CK_ItemSpriteChunks[];
@@ -784,7 +792,11 @@ void CK6_BloogletCol(CK_object *a, CK_object *b)
 			SD_PlaySound(CK_SOUNDNUM(SOUND_BLOOGLETGEM));
 		}
 
+#ifndef CK_MD
 		CK_StunCreature(a, b, CK_GetActionByName(stunnedBloogletActions[color]));
+#else // CK_MD
+		CK_StunCreature(a, b, stunnedBloogletActions[color]);
+#endif // CK_MD
 	}
 }
 

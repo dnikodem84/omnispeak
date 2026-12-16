@@ -17,6 +17,9 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+#ifdef CK_MD
+#include "hint.h"
+#endif // CK_MD
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -273,6 +276,9 @@ void HandleWord(void)
 
 	/* Terminate the buffer with a null */
 	buf[i] = 0;
+#ifdef CK_MD
+	{ char raw[80]; memcpy(raw, buf, i + 1); hint_expand(raw, buf, sizeof buf); }
+#endif // CK_MD
 
 	/* Measure the word */
 	VH_MeasurePropString(buf, &w, &h, US_GetPrintFont());
@@ -393,9 +399,11 @@ void BackPage(void)
 	} while (!(*help_ptr == '^' && CK_Cross_toupper(*(help_ptr + 1)) == 'P'));
 }
 
+#ifndef CK_MD
 extern uint8_t ca_levelnum;
 extern uint8_t ca_levelbit;
 extern uint8_t ca_graphChunkNeeded[CA_MAX_GRAPH_CHUNKS];
+#endif // CK_MD
 
 void CacheLayoutGraphics(void)
 {
@@ -441,13 +449,17 @@ void CacheLayoutGraphics(void)
 			if (c == 'G')
 			{
 				ParsePicCommand();
+#ifndef CK_MD
 				ca_graphChunkNeeded[help_pic] |= ca_levelbit;
+#endif // CK_MD
 			}
 			/* Cache timed graphics */
 			if (c == 'T')
 			{
 				ParseTimedCommand();
+#ifndef CK_MD
 				ca_graphChunkNeeded[help_pic] |= ca_levelbit;
+#endif // CK_MD
 			}
 		}
 		else
@@ -556,6 +568,9 @@ int ShowHelp(void)
 void HelpScreens(void)
 {
 	int16_t oldfont, page_changed, n;
+#ifdef CK_MD
+	int hint = hint_set(HINT_MENU);
+#endif // CK_MD
 
 	/* Save the variables */
 	oldfont = US_GetPrintFont();
@@ -570,7 +585,13 @@ void HelpScreens(void)
 
 	while (1)
 	{
+#ifdef CK_MD
+		hint_set(HINT_MENU);
+#endif // CK_MD
 		n = ShowHelp();
+#ifdef CK_MD
+		hint_set(HINT_PAGES);
+#endif // CK_MD
 		VL_ClearScreen(4);
 
 		/* If the user pressed Esc */
@@ -584,6 +605,9 @@ void HelpScreens(void)
 			// RF_Reset();
 			if (ck_currentEpisode->ep == EP_CK5)
 				StopMusic();
+#ifdef CK_MD
+			hint_set(hint);
+#endif // CK_MD
 			return;
 		}
 
@@ -592,7 +616,11 @@ void HelpScreens(void)
 		CA_CacheGrChunk(n);
 
 		/* Set up the help ptr and initialise the parser */
+#ifndef CK_MD
 		help_ptr = (char *)ca_graphChunks[n];
+#else // CK_MD
+		help_ptr = (char *)CA_RawChunk(n, 0);
+#endif // CK_MD
 		CacheLayoutGraphics();
 
 		page_changed = 1;
@@ -664,19 +692,30 @@ void help_endgame(void)
 	if (/*ck_currentEpisode->ep == EP_CK5 &&*/ ck_gameState.levelsDone[13] == 0x0E)
 	{
 		CA_CacheGrChunk(CK_CHUNKNUM(TEXT_SECRETEND));
+#ifndef CK_MD
 		ptext = (char *)ca_graphChunks[CK_CHUNKNUM(TEXT_SECRETEND)];
+#else // CK_MD
+		ptext = (char *)CA_RawChunk(CK_CHUNKNUM(TEXT_SECRETEND), 0);
+#endif // CK_MD
 	}
 	else
 #endif
 	{
 		CA_CacheGrChunk(CK_CHUNKNUM(TEXT_END));
+#ifndef CK_MD
 		ptext = (char *)ca_graphChunks[CK_CHUNKNUM(TEXT_END)];
+#else // CK_MD
+		ptext = (char *)CA_RawChunk(CK_CHUNKNUM(TEXT_END), 0);
+#endif // CK_MD
 	}
 
 	/* Initialise the parser */
 	help_ptr = (char *)ptext;
 	CacheLayoutGraphics();
 
+#ifdef CK_MD
+	int hint = hint_set(HINT_ACK);
+#endif // CK_MD
 	/* Play some music */
 	StartMusic(CK_INT(CK_EndingMusicLevel, 0));
 
@@ -724,6 +763,9 @@ void help_endgame(void)
 	MM_FreePtr(&ca_graphChunks[CK_CHUNKNUM(PIC_ARROWDIM)]);
 	// CA_DownLevel();
 	IN_ClearKeysDown();
+#ifdef CK_MD
+	hint_set(hint);
+#endif // CK_MD
 	VL_ClearScreen(4);
 	// RF_Reset();
 	// CA_SetGrPurge();

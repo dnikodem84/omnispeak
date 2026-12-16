@@ -18,6 +18,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
 //#inclucd "id_heads.h"
+#ifdef CK_MD
+#include "hint.h"
+#endif // CK_MD
 #include "ck_play.h"
 #include "id_ca.h"
 #include "id_fs.h"
@@ -43,6 +46,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <stdlib.h> /* For abs() */
 #include <string.h> /* For memset() */
 
+#ifdef CK_MD
+extern bool in_play;
+bool IN_Cheat(void);
+
+#endif // CK_MD
 CK_object ck_objArray[CK_MAX_OBJECTS];
 
 CK_object *ck_freeObject;
@@ -84,7 +92,11 @@ bool ck_godMode;
 int16_t ck_invincibilityTimer;
 
 // ScoreBox
+#ifndef CK_MD
 bool ck_scoreBoxEnabled;
+#else // CK_MD
+bool ck_scoreBoxEnabled = true;
+#endif // CK_MD
 CK_object *ck_scoreBoxObj;
 
 // Two button firing
@@ -116,6 +128,7 @@ extern CK_object *ck_scoreBoxObj;
 extern int ck6_smashScreenDistance;
 extern int16_t ck6_smashScreenOfs[];
 
+#ifndef CK_MD
 void CK_CountActiveObjects()
 {
 	int active = 0;
@@ -359,11 +372,13 @@ void CK_SpriteTest()
 
 	} while (1);
 }
+#endif // CK_MD
 
 void CK_ItemCheat()
 {
 	int i;
 
+#ifndef CK_MD
 	for (i = IN_SC_A; i <= IN_SC_Z; i++)
 	{
 		if (i != IN_SC_B && i != IN_SC_A && i != IN_SC_Z)
@@ -372,6 +387,7 @@ void CK_ItemCheat()
 				return;
 		}
 	}
+#endif // CK_MD
 
 	US_CenterWindow(20, 7);
 	// TODO: PrintY+=2;
@@ -684,6 +700,7 @@ void CK_RunAction(CK_object *obj)
 	}
 }
 
+#ifndef CK_MD
 void CK_OverlayForegroundTile(int fgTile, int overlayTile)
 {
 	// Some random DOSBox memory dump, resolving crashes with NULL pointers and
@@ -1096,6 +1113,7 @@ bool CK_DebugKeys()
 }
 
 // Check non-game keys
+#endif // CK_MD
 
 void CK_CheckKeys()
 {
@@ -1146,6 +1164,9 @@ void CK_CheckKeys()
 		US_PrintCentered(in_PausedMessage);
 		VH_UpdateScreen();
 		IN_WaitButton();
+#ifdef CK_MD
+		IN_ClearKeysDown(); // or B reopens the menu
+#endif // CK_MD
 		RF_ForceRefresh();
 		in_Paused = false;
 		in_PausedMessage = CK_STRING(ck_str_paused);
@@ -1261,11 +1282,19 @@ void CK_CheckKeys()
 	}
 
 	// BAT ITEM CHEAT
+#ifndef CK_MD
 	if (IN_GetKeyState(IN_SC_B) && IN_GetKeyState(IN_SC_A) && IN_GetKeyState(IN_SC_T))
+#else // CK_MD
+	if (IN_Cheat()) // A, B and C held, then Start
+#endif // CK_MD
 	{
+#ifdef CK_MD
+		IN_ClearKeysDown();
+#endif // CK_MD
 		CK_ItemCheat();
 	}
 
+#ifndef CK_MD
 	// Debug Keys
 	if (IN_GetKeyState(IN_SC_F10))
 	{
@@ -1275,7 +1304,9 @@ void CK_CheckKeys()
 			SD_SetLastTimeCount(SD_GetTimeCount());
 		}
 	}
+#endif // CK_MD
 
+#ifndef CK_MD
 	if (ck_storeDemo && IN_GetKeyState(IN_SC_Control) && IN_GetLastScan() == IN_SC_S)
 	{
 		if (SD_GetSoundMode() != sdm_Off)
@@ -1309,6 +1340,7 @@ void CK_CheckKeys()
 		IN_ClearKeysDown();
 		Quit(NULL);
 	}
+#endif // CK_MD
 }
 
 void CK_HandleInput()
@@ -1397,6 +1429,7 @@ void CK_HandleInput()
 	}
 }
 
+#ifndef CK_MD
 void StopMusic(void)
 {
 	int16_t i;
@@ -1470,6 +1503,7 @@ void *ck_backupSurface;
 
 // The status window is drawn to scratch area in the video buffer
 // Then it is copied from the scratch to the screen using the RF_ Hook
+#endif // CK_MD
 
 void CK_DrawLongRight(int x, int y, int digits, int zerotile, int value);
 void CK_DrawStatusWindow(void);
@@ -1730,6 +1764,7 @@ void CK_DrawStatusWindow(void)
 	US_SetPrintColour(oldcolor);
 }
 
+#ifndef CK_MD
 void CK_ScrollStatusWindow(void)
 {
 	int dx, dy, sx, sy;
@@ -1922,6 +1957,7 @@ void CK_ShowStatusWindow(void)
 }
 
 // ===========================================================================
+#endif // CK_MD
 
 extern int rf_scrollXUnit;
 extern int rf_scrollYUnit;
@@ -2218,6 +2254,9 @@ void CK_PlayLoop()
 	game_in_progress = 1;
 	// If this is nonzero, the level will quit immediately.
 	ck_gameState.levelState = LS_Playing;
+#ifdef CK_MD
+	in_play = true; hint_level();
+#endif // CK_MD
 
 	//ck_keenState.pogoTimer = ck_scrollDisabled = ck_keenState.invincibilityTimer = 0;
 
@@ -2296,6 +2335,11 @@ void CK_PlayLoop()
 		}
 #endif
 
+#ifdef CK_MD
+#ifdef TEST_DEMO // compared with a recording from the PC
+		{ extern void md_testFrame(void); md_testFrame(); }
+#endif
+#endif // CK_MD
 		if (ck_keenState.platform)
 			CK_KeenRidePlatform(ck_keenObj);
 
@@ -2325,24 +2369,42 @@ void CK_PlayLoop()
 
 		if (ca_mapOn == CK_INT(ck_worldMapNumber, 0))
 		{
+#ifndef CK_MD
 			CK_ACT_Function ck_mapMiscFlagsCheck = CK_FUNCTION(ck_mapMiscFlagsCheck);
+#else // CK_MD
+			CK_ACT_Function mapCheck = CK_FUNCTION(ck_mapMiscFlagsCheck);
+#undef ck_mapMiscFlagsCheck
+#define ck_mapMiscFlagsCheck mapCheck
+#endif // CK_MD
 			if (!ck_mapMiscFlagsCheck)
 			{
 				switch (ck_currentEpisode->ep)
 				{
 #ifdef WITH_KEEN4
 				case EP_CK4:
+#ifndef CK_MD
 					ck_mapMiscFlagsCheck = &CK4_MapMiscFlagsCheck;
+#else // CK_MD
+					ck_mapMiscFlagsCheck = CK4_MapMiscFlagsCheck;
+#endif // CK_MD
 					break;
 #endif
 #ifdef WITH_KEEN5
 				case EP_CK5:
+#ifndef CK_MD
 					ck_mapMiscFlagsCheck = &CK5_MapMiscFlagsCheck;
+#else // CK_MD
+					ck_mapMiscFlagsCheck = CK5_MapMiscFlagsCheck;
+#endif // CK_MD
 					break;
 #endif
 #ifdef WITH_KEEN6
 				case EP_CK6:
+#ifndef CK_MD
 					ck_mapMiscFlagsCheck = &CK6_MapMiscFlagsCheck;
+#else // CK_MD
+					ck_mapMiscFlagsCheck = CK6_MapMiscFlagsCheck;
+#endif // CK_MD
 					break;
 #endif
 				default:
@@ -2439,7 +2501,11 @@ void CK_PlayLoop()
 		}
 		else
 		{
+#ifndef CK_MD
 			CK_CheckKeys();
+#else // CK_MD
+			in_play = false; CK_CheckKeys(); in_play = true;
+#endif // CK_MD
 		}
 		// End-Of-Game cheat
 		if (IN_GetKeyState(IN_SC_E) && IN_GetKeyState(IN_SC_N) && IN_GetKeyState(IN_SC_D))
@@ -2466,5 +2532,8 @@ void CK_PlayLoop()
 		}
 	}
 	game_in_progress = 0;
+#ifdef CK_MD
+	in_play = false;
+#endif // CK_MD
 	StopMusic();
 }

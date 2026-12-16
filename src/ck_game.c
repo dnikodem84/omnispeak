@@ -47,6 +47,7 @@ static int ck_lastLevelFinished;
 // =========================================================================
 
 // Purge stuff for endgame
+#ifndef CK_MD
 void CK_EndingPurge()
 {
 	for (int i = ca_gfxInfoE.offSprites; i < ca_gfxInfoE.offTiles8; i++)
@@ -62,6 +63,9 @@ void CK_EndingPurge()
 	}
 }
 
+#else // CK_MD
+#define CK_EndingPurge() ((void)0)
+#endif // CK_MD
 /*
  * NewGame: Setup the default starting stats
  */
@@ -90,6 +94,7 @@ void CK_GameOver()
 	IN_UserInput(4 * 70, false);
 }
 
+#ifndef CK_MD
 // OMNISPEAK - New cross-platform methods for reading/writing objects from/to saved games
 bool CK_SaveObject(FS_File fp, CK_object *o)
 {
@@ -511,40 +516,59 @@ bool CK_LoadGame(FS_File fp, bool fromMenu)
 
 	return true;
 }
+#endif // CK_MD
 
 //TODO: KillKeen
 
 void CK_ExitMenu(void)
 {
 	CK_NewGame();
+#ifndef CK_MD
 	ca_levelnum--;
 	ca_levelbit >>= 1;
 	CA_ClearMarks();
 	ca_levelbit <<= 1;
 	ca_levelnum++;
+#endif // CK_MD
 }
 
 void CK_MapLevelMarkAsDone(void)
 {
 	int y, x, level, i, w, flags;
+#ifndef CK_MD
 	uint16_t *pw;
+#endif // CK_MD
 
 	i = 0;
+#ifndef CK_MD
 	pw = CA_TilePtrAtPos(0, 0, 2); /* info layer */
+#endif // CK_MD
 
 	/* Look through the map for level-related tiles */
 	for (y = 0; y < CA_GetMapHeight(); y++)
 	{
+#ifndef CK_MD
 		for (x = 0; x < CA_GetMapWidth(); x++, pw++, i++)
+#else // CK_MD
+		for (x = 0; x < CA_GetMapWidth(); x++, i++)
+#endif // CK_MD
 		{
+#ifndef CK_MD
 			w = *pw;
+#else // CK_MD
+			w = CA_TileAtPos(x, y, 2);
+#endif // CK_MD
 			level = w & 0xFF;
 			if (level >= CK_INT(ck_minDoneLevel, 1) && level <= CK_INT(ck_maxDoneLevel, 17) && ck_gameState.levelsDone[level])
 			{
 				/* Is this a level tile */
 				flags = w >> 8;
 				/* Set the info tile at this position to 0 */
+#ifndef CK_MD
 				*pw = 0;
+#else // CK_MD
+				CA_SetTileAtPos(x, y, 2, 0);
+#endif // CK_MD
 				if (flags == 0xD0)
 				{
 					/* If this is a 'blocking' part of the level */
@@ -601,9 +625,11 @@ void CK_LoadLevel(bool doCache, bool silent)
 		US_InitRndT(true);
 	}
 
+#ifndef CK_MD
 	if (us_aslevFilename)
 		CA_CacheMapFromASLEV(ck_gameState.currentLevel, us_aslevFilename);
 	else
+#endif // CK_MD
 		CA_CacheMap(ck_gameState.currentLevel);
 	RF_NewMap();
 	CA_ClearMarks();
@@ -649,6 +675,7 @@ void CK_LoadLevel(bool doCache, bool silent)
 		CK_BeginFadeDrawing();
 }
 
+#ifndef CK_MD
 // Cache Box Routines
 // These are accessed as callbacks by the caching manager
 
@@ -749,6 +776,9 @@ void CK_FinishCacheBox(void)
 {
 }
 
+#else // CK_MD
+static int ck_tryAgainY;
+#endif // CK_MD
 bool CK_TryAgainMenu()
 {
 	uint16_t w, h;
@@ -786,6 +816,9 @@ bool CK_TryAgainMenu()
 
 		IN_ClearKeysDown();
 		sel = 0;
+#ifdef CK_MD
+		ck_tryAgainY = 0;
+#endif // CK_MD
 		while (1)
 		{
 			IN_PumpEvents();
@@ -802,6 +835,7 @@ bool CK_TryAgainMenu()
 			else
 				clr = 1;
 
+#ifndef CK_MD
 			/* And draw the selection box */
 			VHB_HLine(US_GetWindowX() + 4, US_GetWindowX() + US_GetWindowW() - 4, y, clr);
 			VHB_HLine(US_GetWindowX() + 4, US_GetWindowX() + US_GetWindowW() - 4, y + 1, clr);
@@ -811,7 +845,27 @@ bool CK_TryAgainMenu()
 			VHB_VLine(y + 1, y + 11, US_GetWindowX() + 5, clr);
 			VHB_VLine(y + 1, y + 11, US_GetWindowX() + US_GetWindowW() - 4, clr);
 			VHB_VLine(y + 1, y + 11, US_GetWindowX() + US_GetWindowW() - 5, clr);
+#else // CK_MD
+			/* And draw the selection box */
+			static int last_clr;
+#define last_y ck_tryAgainY
+			if (y != last_y || clr != last_clr)
+			{
+				for (int erase = last_y != 0; erase >= 0; erase--)
+				{
+					int by = erase ? last_y : y, c = erase ? 15 : clr, x1 = US_GetWindowX() + 4, x2 = US_GetWindowX() + US_GetWindowW() - 4;
+					if (erase && by == y) continue;
+					VHB_Bar(x1, by, x2 - x1 + 1, 2, c);
+					VHB_Bar(x1, by + 12, x2 - x1 + 1, 2, c);
+					VHB_Bar(x1, by + 1, 2, 11, c);
+					VHB_Bar(x2 - 1, by + 1, 2, 11, c);
+				}
+				last_y = y;
+				last_clr = clr;
+			}
+#endif // CK_MD
 			VH_UpdateScreen();
+#ifndef CK_MD
 
 			/* Erase the box for next time */
 			VHB_HLine(US_GetWindowX() + 4, US_GetWindowX() + US_GetWindowW() - 4, y, 15);
@@ -822,6 +876,7 @@ bool CK_TryAgainMenu()
 			VHB_VLine(y + 1, y + 11, US_GetWindowX() + 5, 15);
 			VHB_VLine(y + 1, y + 11, US_GetWindowX() + US_GetWindowW() - 4, 15);
 			VHB_VLine(y + 1, y + 11, US_GetWindowX() + US_GetWindowW() - 5, 15);
+#endif // CK_MD
 
 			/* If they press Esc, they want to go back to the Map */
 			if (IN_GetLastScan() == IN_SC_Escape)

@@ -26,6 +26,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "id_cfg.h"
 #include "id_in.h"
 #include "id_mm.h"
+#ifdef CK_MD
+#include "id_sd.h"
+#endif // CK_MD
 #include "id_ti.h"
 #include "id_us.h"
 #include "id_vh.h"
